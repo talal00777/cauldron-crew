@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a gameplay bug, desync, reconnection issue, or test failure.
+title: "fix: <short description>"
+labels: ["fix"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Goal / Bug Summary
+      description: What is broken and what is the expected behavior?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start a room with 2 players
+        2. Trigger action X
+        3. Observe unexpected behavior Y
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Concrete verification checklist.
+      value: |
+        - [ ] Regression test reproduces the bug and passes with the fix
+        - [ ] `npm run check` and `npm run build` succeed cleanly
+        - [ ] PR opened with `Closes #<issue>` and moved to `QA` for human review
+    validations:
+      required: true
