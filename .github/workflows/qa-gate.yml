@@ -1,0 +1,60 @@
+name: QA Human Gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub issue number to verify Accepted status on Project #2"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  qa-accepted-gate:
+    name: qa-accepted-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Verify linked issue is Accepted on Project #2
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          INPUT_ISSUE: ${{ inputs.issue_number }}
+        run: |
+          ISSUE_NUM="$INPUT_ISSUE"
+          if [ -z "$ISSUE_NUM" ]; then
+            ISSUE_NUM="$(node -e '
+              const branch = process.env.PR_HEAD_REF ?? "";
+              const body = process.env.PR_BODY ?? "";
+              const b = branch.match(/^[a-z]+\/(\d+)-/);
+              const c = body.match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/i);
+              process.stdout.write(b?.[1] ?? c?.[1] ?? "");
+            ')"
+          fi
+
+          if [ -z "$ISSUE_NUM" ]; then
+            echo "::error::Could not determine linked issue number from branch name or PR body (Closes #N)."
+            exit 1
+          fi
+
+          if [ -z "$PROJECT_TOKEN" ]; then
+            echo "::notice::PROJECT_TOKEN secret is not configured yet. To enforce the QA -> Accepted human gate directly in GitHub Actions, set repository secret PROJECT_TOKEN with read:project scope (gh secret set PROJECT_TOKEN)."
+            echo "Local enforcement remains active via: npm run check:qa-gate -- $ISSUE_NUM"
+            exit 0
+          fi
+
+          GH_TOKEN="$PROJECT_TOKEN" node scripts/check-qa-gate.mjs "$ISSUE_NUM"
