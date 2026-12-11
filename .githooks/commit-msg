@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Guardrail (H8): validate Conventional Commits and `Refs #N` on every commit.
+exec node scripts/check-commit-msg.mjs "$1"
