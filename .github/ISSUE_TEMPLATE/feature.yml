@@ -1,0 +1,36 @@
+name: Feature Request
+description: Propose a gameplay feature, multiplayer capability, bot improvement, or UI addition.
+title: "feat: <short description>"
+labels: ["feat"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What user-visible or architectural capability should this issue deliver?
+      placeholder: Describe the feature and how it supports cooperative gameplay or the harness.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Workspace area
+      options:
+        - shared (pure game rules)
+        - server (Colyseus room / bots / HTTP)
+        - client (Vite / Canvas / UI)
+        - fullstack (shared + server + client)
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Concrete acceptance checklist. Keep standard markdown checkboxes (`- [ ]`).
+      value: |
+        - [ ] Core behavior implemented following `CLAUDE.md` invariants
+        - [ ] Automated unit/integration tests added and passing
+        - [ ] `npm run check` and `npm run build` succeed cleanly
+        - [ ] PR opened with `Closes #<issue>` and moved to `QA` for human review
+    validations:
+      required: true
