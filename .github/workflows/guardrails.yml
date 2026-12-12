@@ -1,0 +1,99 @@
+name: Guardrails
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-hygiene:
+    name: pr-hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Enforce branch naming, Closes #N, Conventional Commits, Refs #N, and security integrity
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            import { existsSync, readFileSync } from "node:fs";
+            import { validateCommitMessage } from "./scripts/check-commit-msg.mjs";
+
+            const errors = [];
+            const branch = process.env.PR_HEAD_REF ?? "";
+            const body = process.env.PR_BODY ?? "";
+            const branchRe = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)\/(\d+)-[\w.-]+$/;
+            const branchMatch = branch.match(branchRe);
+
+            if (!branchMatch) {
+              errors.push(`Branch "${branch}" must match <type>/<issue-number>-<short-description>.`);
+            }
+
+            const closesMatch = body.match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/i);
+            if (!closesMatch) {
+              errors.push("PR description must include a closing keyword such as \"Closes #<issue-number>\".");
+            } else if (branchMatch && closesMatch[1] !== branchMatch[2]) {
+              errors.push(`Branch issue (#${branchMatch[2]}) does not match PR closing issue (#${closesMatch[1]}).`);
+            }
+
+            const base = process.env.PR_BASE_SHA;
+            const head = process.env.PR_HEAD_SHA;
+            const shas = execFileSync("git", ["rev-list", "--no-merges", `${base}..${head}`], { encoding: "utf8" })
+              .trim()
+              .split("\n")
+              .filter(Boolean);
+
+            if (shas.length === 0) {
+              errors.push("Pull request contains no non-merge commits.");
+            }
+
+            for (const sha of shas) {
+              const msg = execFileSync("git", ["show", "-s", "--format=%B", sha], { encoding: "utf8" });
+              const verdict = validateCommitMessage(msg);
+              if (!verdict.ok) {
+                errors.push(`Commit ${sha.slice(0, 7)} failed commit-msg check: ${verdict.errors.join(" ")}`);
+              }
+            }
+
+            // Ensure security workflow cannot be deleted or stripped of required scanners once present on main.
+            let securityExistedOnBase = false;
+            try {
+              execFileSync("git", ["cat-file", "-e", `${base}:.github/workflows/security.yml`], { stdio: "ignore" });
+              securityExistedOnBase = true;
+            } catch {
+              securityExistedOnBase = false;
+            }
+
+            if (securityExistedOnBase && !existsSync(".github/workflows/security.yml")) {
+              errors.push("Protected file .github/workflows/security.yml was deleted.");
+            } else if (existsSync(".github/workflows/security.yml")) {
+              const secText = readFileSync(".github/workflows/security.yml", "utf8");
+              if (!/npm audit/i.test(secText) || !/gitleaks/i.test(secText)) {
+                errors.push("Security workflow must retain both npm audit and gitleaks scanners.");
+              }
+            }
+
+            if (errors.length > 0) {
+              console.error("H8 Guardrails FAILED:");
+              for (const err of errors) console.error(`  - ${err}`);
+              process.exit(1);
+            }
+            console.log(`H8 Guardrails PASSED (${shas.length} commit(s) validated on ${branch}).`);
+          '

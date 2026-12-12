@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Guardrail (H8): block direct commits to main so all work flows through feature branches & PRs.
+BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
+if [ "$BRANCH" = "main" ] && [ "${ALLOW_MAIN_INIT:-0}" != "1" ]; then
+  echo "ERROR [H8 guardrail]: Direct commits to 'main' are blocked."
+  echo "Create an issue branch first: git checkout -b <type>/<issue-number>-<short-description>"
+  echo "(For the single initial repository bootstrap commit only, set ALLOW_MAIN_INIT=1.)"
+  exit 1
+fi
