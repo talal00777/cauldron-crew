@@ -1,0 +1,39 @@
+name: AI Harness Task
+description: Add or refine CLAUDE.md, CI, security checks, guardrails, agent skills, evals, or HARNESS.md.
+title: "chore(harness): <short description>"
+labels: ["harness"]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Harness component
+      options:
+        - H1 / H2 (CLAUDE.md & AGENTS.md)
+        - H3 (One-command scripts & toolchain)
+        - H4 / H5 (CI & branch protection)
+        - H6 (Issue & PR templates)
+        - H7 (Agent skills)
+        - H8 (Guardrails & hooks)
+        - H9 (Agent evals)
+        - H10 (HARNESS.md report)
+        - H11 (Security checks)
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What agent mistake does this prevent or what harness capability does it add?
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      value: |
+        - [ ] Harness artifact added or updated according to `CLAUDE.md`
+        - [ ] Verified locally (`npm run check` and/or guardrail test)
+        - [ ] `HARNESS.md` updated if relevant
+        - [ ] PR opened with `Closes #<issue>` and moved to `QA` for human review
+    validations:
+      required: true
