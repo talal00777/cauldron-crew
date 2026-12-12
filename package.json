@@ -1,0 +1,41 @@
+{
+  "name": "cauldron-crew",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cauldron Crew — Online 2-4 player co-op alchemy workshop & AI harness engineering project (SDM 2026)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -b shared/tsconfig.json && tsc --noEmit -p server/tsconfig.json && tsc --noEmit -p client/tsconfig.json",
+    "build": "npm run build -w shared && npm run build -w client && npm run build -w server",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "evals": "node scripts/run-evals.mjs",
+    "check:commit": "node scripts/check-commit-msg.mjs",
+    "check:qa-gate": "node scripts/check-qa-gate.mjs",
+    "prepare": "node scripts/setup-hooks.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.24.0",
+    "@types/node": "^22.14.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.24.0",
+    "eslint-config-prettier": "^10.1.1",
+    "prettier": "^3.5.3",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
