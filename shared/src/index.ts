@@ -9,14 +9,19 @@ export interface HealthPayload {
   status: "ok";
   service: string;
   uptimeSeconds: number;
+  activeRooms?: number;
 }
 
-export function createHealthPayload(uptimeSeconds: number): HealthPayload {
-  return {
+export function createHealthPayload(uptimeSeconds: number, activeRooms?: number): HealthPayload {
+  const payload: HealthPayload = {
     status: "ok",
     service: "cauldron-crew",
     uptimeSeconds: Math.max(0, Math.floor(uptimeSeconds)),
   };
+  if (typeof activeRooms === "number" && Number.isFinite(activeRooms)) {
+    payload.activeRooms = Math.max(0, Math.floor(activeRooms));
+  }
+  return payload;
 }
 
 export * from "./types.js";
@@ -26,3 +31,8 @@ export * from "./orders.js";
 export * from "./surge.js";
 export * from "./workshop.js";
 export * from "./botPolicy.js";
+export * from "./roomCode.js";
+export * from "./lobby.js";
+export * from "./metadata.js";
+export * from "./config.js";
+export * from "./orderSpawner.js";
