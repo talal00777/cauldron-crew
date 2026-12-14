@@ -56,6 +56,7 @@ const DEFAULT_RECIPE_INGREDIENTS: Record<string, readonly string[]> = {
 };
 
 const STOP_DIST = 44;
+const COUNTER_STOP_DIST = 54;
 
 function moveToward(
   px: number,
@@ -63,11 +64,12 @@ function moveToward(
   tx: number,
   ty: number,
   interactWhenClose = true,
+  stopDist = STOP_DIST,
 ): BotInput {
   const dx = tx - px;
   const dy = ty - py;
   const dist = Math.hypot(dx, dy);
-  if (dist <= STOP_DIST) {
+  if (dist <= stopDist) {
     return { moveX: 0, moveY: 0, interact: interactWhenClose };
   }
   return { moveX: dx / dist, moveY: dy / dist, interact: false };
@@ -132,7 +134,7 @@ function decideEastBot(snapshot: BotWorldSnapshot, bot: BotPlayerView): BotInput
     const counter = emptySlot
       ? findStation(snapshot.stations, (s) => s.id === emptySlot.stationId)
       : findStation(snapshot.stations, (s) => s.kind === "counter");
-    if (counter) return moveToward(bot.x, bot.y, counter.x - 36, counter.y, true);
+    if (counter) return moveToward(bot.x, bot.y, counter.x, counter.y, true, COUNTER_STOP_DIST);
     return { moveX: 0, moveY: 0, interact: false };
   }
 
@@ -181,7 +183,7 @@ function decideWestBot(snapshot: BotWorldSnapshot, bot: BotPlayerView): BotInput
     const readySlot = snapshot.counterSlots.find((s) => s.item?.kind === "prepped");
     if (readySlot) {
       const counter = findStation(snapshot.stations, (s) => s.id === readySlot.stationId);
-      if (counter) return moveToward(bot.x, bot.y, counter.x + 36, counter.y, true);
+      if (counter) return moveToward(bot.x, bot.y, counter.x, counter.y, true, COUNTER_STOP_DIST);
     }
   }
 
