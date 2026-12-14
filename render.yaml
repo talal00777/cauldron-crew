@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: cauldron-crew
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start -w server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
