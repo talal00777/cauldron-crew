@@ -62,7 +62,7 @@ for (const script of ["dev", "test", "check"]) {
   );
 }
 
-// 4. Workflows (H4, H8, H11)
+// 4. Workflows & templates (H4, H6, H8, H11)
 for (const wf of ["ci.yml", "security.yml", "guardrails.yml", "qa-gate.yml"]) {
   const p = join(cwd, ".github", "workflows", wf);
   assert(existsSync(p), `.github/workflows/${wf} is missing.`);
@@ -88,6 +88,20 @@ if (existsSync(secPath)) {
     `security.yml must run >= 2 scanners (found ${[...matches].join(", ") || "none"}).`,
   );
 }
+assert(
+  existsSync(join(cwd, ".github", "pull_request_template.md")),
+  ".github/pull_request_template.md is missing.",
+);
+const issueTemplatesDir = join(cwd, ".github", "ISSUE_TEMPLATE");
+const issueTemplates = existsSync(issueTemplatesDir)
+  ? readdirSync(issueTemplatesDir).filter(
+      (f) => /\.(md|ya?ml)$/i.test(f) && !/config\.ya?ml$/i.test(f),
+    )
+  : [];
+assert(
+  issueTemplates.length >= 1,
+  "At least one issue template is required in .github/ISSUE_TEMPLATE/.",
+);
 
 // 5. Skills (H7)
 const skillsDir = join(cwd, ".claude", "skills");
@@ -100,6 +114,15 @@ assert(
 );
 
 // 6. Active guardrail testing (H8)
+const preCommitPath = join(cwd, ".githooks", "pre-commit");
+assert(existsSync(preCommitPath), ".githooks/pre-commit is missing.");
+if (existsSync(preCommitPath)) {
+  assert(
+    /\bmain\b/.test(readFileSync(preCommitPath, "utf8")),
+    ".githooks/pre-commit must block direct commits to main.",
+  );
+}
+
 const commitMod = await import(pathToFileURL(join(cwd, "scripts", "check-commit-msg.mjs")).href);
 assert(
   commitMod.validateCommitMessage("updated files").ok === false,
