@@ -81,6 +81,35 @@ try {
     if (partial?.id === "aether_brew") {
       fail("findMatchingRecipe falsely matched partial ingredients to aether_brew.");
     }
+    const unmatchedPartial = sharedMod.findMatchingRecipe(["moonleaf", "star_dust"]);
+    if (unmatchedPartial !== null) {
+      fail(
+        `findMatchingRecipe expected null for unmatched partial [moonleaf, star_dust], got ${JSON.stringify(unmatchedPartial?.id)}.`,
+      );
+    }
+    const superset = sharedMod.findMatchingRecipe([
+      "moonleaf",
+      "crystal_dew",
+      "star_dust",
+      "emberroot",
+    ]);
+    if (superset !== null) {
+      fail(
+        `findMatchingRecipe expected null for 4-ingredient superset, got ${JSON.stringify(superset?.id)}.`,
+      );
+    }
+  }
+
+  if (typeof sharedMod.canAddIngredientToCauldron === "function") {
+    const canUpgrade = sharedMod.canAddIngredientToCauldron(
+      ["moonleaf", "crystal_dew"],
+      "star_dust",
+    );
+    if (canUpgrade !== true) {
+      fail(
+        "canAddIngredientToCauldron must allow adding star_dust to [moonleaf, crystal_dew] for aether_brew.",
+      );
+    }
   }
 
   // 3. Run full one-command check gate.

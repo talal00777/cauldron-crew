@@ -13,7 +13,7 @@ import {
   evaluateRoundOutcome,
   findNearestStation,
   fulfillMatchingOrder,
-  getRecipeById,
+  pickNextOrderRecipe,
   sanitizePlayerInput,
   tickCauldron,
   tickManaSurge,
@@ -288,17 +288,9 @@ export class WorkshopSimulation {
   }
 
   private spawnOrder(): void {
-    const ids =
-      this.orderCounter >= 2
-        ? ["healing_draught", "flame_tonic", "frost_elixir", "phoenix_elixir"]
-        : ["healing_draught", "flame_tonic", "frost_elixir"];
-    const pool = ids.filter((id) => id !== this.lastRecipeId);
-    const chosenId = pool[this.orderCounter % pool.length] ?? "healing_draught";
-    const recipe = getRecipeById(chosenId);
+    const recipe = pickNextOrderRecipe(this.orderCounter, this.lastRecipeId || undefined);
     this.orderCounter += 1;
-    this.lastRecipeId = chosenId;
-    this.orders.push(
-      createOrderTicket(`order_${this.orderCounter}`, chosenId, recipe?.gold ?? 100, 55),
-    );
+    this.lastRecipeId = recipe.id;
+    this.orders.push(createOrderTicket(`order_${this.orderCounter}`, recipe.id, recipe.gold, 55));
   }
 }

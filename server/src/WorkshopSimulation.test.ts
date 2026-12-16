@@ -1,3 +1,4 @@
+import { RECIPES, type RecipeDef } from "@cauldron-crew/shared";
 import { describe, expect, it } from "vitest";
 import { WorkshopSimulation } from "./WorkshopSimulation.js";
 
@@ -30,5 +31,36 @@ describe("WorkshopSimulation authoritative engine", () => {
     sim.remainingSeconds = 0.05;
     sim.step(0.1);
     expect(sim.phase).toBe("defeat");
+  });
+
+  it("spawns orders dynamically from shared RECIPES via pickNextOrderRecipe", () => {
+    const mutableRecipes = RECIPES as RecipeDef[];
+    const customRecipe: RecipeDef = {
+      id: "starlight_test_tonic",
+      name: "Starlight Test Tonic",
+      ingredients: ["moonleaf", "star_dust"],
+      brewTimeSeconds: 4,
+      gold: 175,
+      triggersSurge: true,
+    };
+    mutableRecipes.push(customRecipe);
+    try {
+      const sim = new WorkshopSimulation();
+      sim.addPlayer("p1", "Ada", "east", false);
+      sim.addPlayer("p2", "Linus", "west", false);
+      sim.startRound();
+
+      const seen = new Set<string>(sim.orders.map((o) => o.recipeId));
+      for (let i = 0; i < 12; i++) {
+        sim.orders = [];
+        sim.step(0.05);
+        for (const order of sim.orders) seen.add(order.recipeId);
+      }
+
+      expect(seen.has(customRecipe.id)).toBe(true);
+    } finally {
+      const idx = mutableRecipes.findIndex((r) => r.id === customRecipe.id);
+      if (idx >= 0) mutableRecipes.splice(idx, 1);
+    }
   });
 });

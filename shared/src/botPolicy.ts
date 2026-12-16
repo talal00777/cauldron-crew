@@ -1,4 +1,5 @@
 import type { Wing } from "./index.js";
+import { getRecipeById } from "./recipes.js";
 
 export interface BotInput {
   moveX: number;
@@ -48,13 +49,6 @@ export interface BotWorldSnapshot {
   cauldrons: readonly BotCauldronView[];
 }
 
-const DEFAULT_RECIPE_INGREDIENTS: Record<string, readonly string[]> = {
-  healing_draught: ["moonleaf", "crystal_dew"],
-  flame_tonic: ["emberroot", "moonleaf"],
-  frost_elixir: ["crystal_dew", "star_dust"],
-  phoenix_elixir: ["moonleaf", "emberroot", "star_dust"],
-};
-
 const STOP_DIST = 44;
 const COUNTER_STOP_DIST = 54;
 
@@ -85,7 +79,7 @@ function findStation(
 function getNeededIngredients(snapshot: BotWorldSnapshot): string[] {
   const needed: string[] = [];
   for (const order of snapshot.orders) {
-    const reqs = order.requiredIngredients ?? DEFAULT_RECIPE_INGREDIENTS[order.recipeId] ?? [];
+    const reqs = order.requiredIngredients ?? getRecipeById(order.recipeId)?.ingredients ?? [];
     needed.push(...reqs);
   }
   const available: string[] = [];

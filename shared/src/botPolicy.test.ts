@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decideBotInput, type BotWorldSnapshot } from "./botPolicy.js";
+import { RECIPES, type RecipeDef } from "./recipes.js";
 
 const BASE_STATIONS = [
   {
@@ -132,5 +133,32 @@ describe("pure cooperative bot decision policy", () => {
       "west-bot",
     );
     expect(deliver).toEqual({ moveX: 0, moveY: 0, interact: true });
+  });
+
+  it("resolves required ingredients dynamically from RECIPES when requiredIngredients is omitted", () => {
+    const mutableRecipes = RECIPES as RecipeDef[];
+    const customRecipe: RecipeDef = {
+      id: "starlight_test_tonic",
+      name: "Starlight Test Tonic",
+      ingredients: ["moonleaf"],
+      brewTimeSeconds: 3,
+      gold: 150,
+      triggersSurge: true,
+    };
+    mutableRecipes.push(customRecipe);
+    try {
+      const snapshot: BotWorldSnapshot = {
+        activeSurge: { active: false, remainingSeconds: 0, progressSeconds: 0 },
+        stations: BASE_STATIONS,
+        players: [{ id: "east-bot", wing: "east", x: 90, y: 90, heldItem: null }],
+        orders: [{ recipeId: customRecipe.id }],
+        counterSlots: [{ stationId: "counter_0", item: null }],
+        cauldrons: [{ stationId: "cauldron_1", ingredients: [], status: "idle" }],
+      };
+      expect(decideBotInput(snapshot, "east-bot")).toEqual({ moveX: 0, moveY: 0, interact: true });
+    } finally {
+      const idx = mutableRecipes.findIndex((r) => r.id === customRecipe.id);
+      if (idx >= 0) mutableRecipes.splice(idx, 1);
+    }
   });
 });
