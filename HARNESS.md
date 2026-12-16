@@ -79,14 +79,22 @@ Running `01-add-potion-recipe` end-to-end with an isolated AI candidate agent su
 - **How the harness caught it:** `CI / check` failed in 32 seconds on the initial test commit, and the active `main` branch ruleset (`#29343805`) blocked merging until `check` turned green.
 - **Resolution:** A follow-up commit on PR #145 introduced `COUNTER_STOP_DIST = 54` targeting the counter center directly (`46 < 54 < 68`). CI passed and the PR merged after human acceptance.
 
-### 2. Hardcoded recipe-list drift caught by Eval 01 & regression tests
+### 2. High-severity `js/missing-rate-limiting` alert caught by `CodeQL`
+
+- **PR:** https://github.com/talal00777/cauldron-crew/pull/184
+- **Failing CodeQL check:** https://github.com/talal00777/cauldron-crew/runs/153813318897 (uploaded by Security run https://github.com/talal00777/cauldron-crew/actions/runs/49907893163)
+- **What failed:** The initial `feat/105-server-static-and-room-register` commit called `existsSync(indexHtml)` and `res.sendFile(indexHtml)` inside the Express SPA fallback middleware (`server/src/index.ts`), performing two un-rate-limited filesystem accesses on every unmatched `GET` request.
+- **How the harness caught it:** GitHub CodeQL (`security.yml`, H11) ran automatically on the PR and flagged a high-severity **Missing rate limiting** (`js/missing-rate-limiting`) alert.
+- **Resolution:** Rather than suppressing the alert or adding unnecessary dependency bloat, a follow-up commit (`a2e8f52`) read the built `client/dist/index.html` once at startup during `configureApp()` and served it from memory with `res.status(200).type("html").send(cachedIndexHtml)`, eliminating per-request filesystem I/O. Verified locally with `npm run check`, `npm run build`, and the live server smoke test; CodeQL passed on the re-run (https://github.com/talal00777/cauldron-crew/actions/runs/49910010762).
+
+### 3. Hardcoded recipe-list drift caught by Eval 01 & regression tests
 
 - **PR:** https://github.com/talal00777/cauldron-crew/pull/183
 - **What failed:** Executing `evals/01-add-potion-recipe` with an isolated AI agent revealed that `shared/src/botPolicy.ts` (`DEFAULT_RECIPE_INGREDIENTS`) and `server/src/WorkshopSimulation.ts` (`spawnOrder()`) both hardcoded the original four recipes instead of reading `RECIPES` dynamically. Adding regression tests in `shared/src/botPolicy.test.ts` and `server/src/WorkshopSimulation.test.ts` reproduced both defects against `main` (`2 failed | 5 passed`).
 - **How the harness caught it:** The isolated eval benchmark uncovered the mismatch between the stated rule-extension workflow (`add-game-rule`) and downstream consumers, and Vitest confirmed both failures deterministically before refactoring.
 - **Resolution:** Refactored `botPolicy.ts` to call `getRecipeById` and `WorkshopSimulation.ts` to call `pickNextOrderRecipe`, tightened `evals/01-add-potion-recipe/check.mjs`, and recorded the single-source-of-truth rule in `CLAUDE.md` and skills via [PR #185](https://github.com/talal00777/cauldron-crew/pull/185).
 
-### 3. Security audit failed closed on a transient registry disconnect
+### 4. Security audit failed closed on a transient registry disconnect
 
 - **PR:** https://github.com/talal00777/cauldron-crew/pull/149
 - **Workflow run:** https://github.com/talal00777/cauldron-crew/actions/runs/49414431047 (attempt 1: `dependency-audit` failed; attempt 2: passed)
