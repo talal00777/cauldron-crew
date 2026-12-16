@@ -56,6 +56,7 @@ describe("GET /health endpoint and static asset serving", () => {
 
     const spaRes = await fetch(`http://127.0.0.1:${port}/room/ABC123`);
     expect(spaRes.status).toBe(200);
+    expect(spaRes.headers.get("content-type")).toContain("text/html");
     expect(await spaRes.text()).toContain("<body>OK</body>");
 
     const missingAsset = await fetch(`http://127.0.0.1:${port}/missing.js`);

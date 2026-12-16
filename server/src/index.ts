@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -31,25 +31,28 @@ export function configureApp(
     res.status(200).json(createHealthPayload(process.uptime(), getActiveRooms()));
   });
 
-  const indexHtml = resolve(clientDist, "index.html");
+  const indexHtmlPath = resolve(clientDist, "index.html");
   if (existsSync(clientDist)) {
     app.use(express.static(clientDist));
   }
 
-  app.use((req, res, next) => {
-    if (
-      req.method === "GET" &&
-      !req.path.startsWith("/matchmake") &&
-      !req.path.startsWith("/colyseus") &&
-      !req.path.startsWith("/health") &&
-      !req.path.includes(".") &&
-      existsSync(indexHtml)
-    ) {
-      res.sendFile(indexHtml);
-      return;
-    }
-    next();
-  });
+  // Read the built SPA entrypoint once at startup to avoid per-request filesystem access.
+  const cachedIndexHtml = existsSync(indexHtmlPath) ? readFileSync(indexHtmlPath, "utf8") : null;
+  if (cachedIndexHtml !== null) {
+    app.use((req, res, next) => {
+      if (
+        req.method === "GET" &&
+        !req.path.startsWith("/matchmake") &&
+        !req.path.startsWith("/colyseus") &&
+        !req.path.startsWith("/health") &&
+        !req.path.includes(".")
+      ) {
+        res.status(200).type("html").send(cachedIndexHtml);
+        return;
+      }
+      next();
+    });
+  }
 
   return app;
 }
