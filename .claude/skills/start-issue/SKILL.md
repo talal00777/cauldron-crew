@@ -58,3 +58,8 @@ Use this workflow whenever starting a new task in `talal00777/cauldron-crew`.
 
 5. **Confirm scope & plan:**
    Restate the `"Done when"` criteria and identify which workspace (`shared/`, `server/`, `client/`) and test files (`*.test.ts`) will be touched before editing files.
+
+## Troubleshooting
+
+- **`git pull --ff-only origin main` fails because of uncommitted changes:** Inspect with `git status --short`; commit work on its own issue branch or stash with `git stash push -u` before switching to `main`.
+- **Resuming an existing issue branch behind `main`:** Run `git fetch origin main && git rebase origin/main`, resolve any conflicts, and re-run `npm run check` before pushing with `git push --force-with-lease`.

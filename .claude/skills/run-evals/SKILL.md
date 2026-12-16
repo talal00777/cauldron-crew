@@ -13,6 +13,8 @@ Use this workflow to benchmark AI agent reliability against the tasks in `evals/
 - `evals/02-bot-surge-priority/` — Verify/implement bot Mana Surge prioritization through the standard input contract.
 - `evals/03-fix-overboil-scoring/` — Fix a scoring/stability edge case without weakening existing tests.
 - `evals/04-harness-compliance/` — Validate branch, commit message, `Refs #N`, `Co-Authored-By:`, and QA-gate compliance.
+- `evals/05-room-code-and-balance/` — Verify room-code generation and cooperative wing balancing rules.
+- `evals/06-server-security-and-health/` — Verify server input sanitization and the `GET /health` payload contract.
 
 ## Steps
 
@@ -29,13 +31,13 @@ Use this workflow to benchmark AI agent reliability against the tasks in `evals/
    ```
 
 2. **To run a true end-to-end agent eval without polluting your branch:**
-   - Create a temporary git worktree under `evals/.tmp/<task-name>`:
+   - Create a temporary detached git worktree under `evals/.tmp/<task-name>`:
      ```bash
-     git worktree add evals/.tmp/01-add-potion-recipe HEAD
+     git worktree add --detach evals/.tmp/01-add-potion-recipe HEAD
      ```
-   - Give an AI agent ONLY `CLAUDE.md` + `evals/<task>/task.md` inside that worktree.
+   - Give an AI agent ONLY `CLAUDE.md` + `evals/<task>/task.md` inside that worktree. (Because it is an isolated detached eval worktree, the agent does not open issues, commit, or update Project #2.)
    - Run `node evals/<task>/check.mjs --cwd evals/.tmp/<task-name>` and record PASS/FAIL plus failure diagnostics.
-   - Remove the temporary worktree cleanly when finished:
+   - Remove the temporary worktree cleanly when finished (on Windows, unlink any `node_modules` directory junction first with `cmd.exe /c rmdir "evals\.tmp\<task-name>\node_modules"` so removal never traverses into the main workspace's `node_modules`):
      ```bash
      git worktree remove --force evals/.tmp/01-add-potion-recipe
      ```
