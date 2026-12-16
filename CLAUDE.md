@@ -37,12 +37,16 @@ Cauldron Crew is an npm workspaces TypeScript monorepo implementing a 2–4 play
 │   ├── 01-add-potion-recipe/        # task.md + check.mjs
 │   ├── 02-bot-surge-priority/       # task.md + check.mjs
 │   ├── 03-fix-overboil-scoring/     # task.md + check.mjs
-│   └── 04-harness-compliance/       # task.md + check.mjs
+│   ├── 04-harness-compliance/       # task.md + check.mjs
+│   ├── 05-room-code-and-balance/    # task.md + check.mjs
+│   └── 06-server-security-and-health/ # task.md + check.mjs
 ├── scripts/
 │   ├── setup-hooks.mjs              # Installs .githooks via git config core.hooksPath
 │   ├── check-commit-msg.mjs         # Validates Conventional Commits + Refs #N
+│   ├── check-doc-links.mjs          # Verifies relative markdown links in top-level docs
 │   ├── claude-guard.mjs             # Claude Code PreToolUse safety hook
 │   ├── check-qa-gate.mjs            # Verifies an issue is Accepted on Project #2
+│   ├── test-hooks.mjs               # Negative & positive smoke tests for local guardrails
 │   └── run-evals.mjs                # Runs eval check scripts and prints summary table
 ├── shared/                          # Pure game rules, constants, recipes, bot policy + tests
 │   └── src/
@@ -57,24 +61,27 @@ Cauldron Crew is an npm workspaces TypeScript monorepo implementing a 2–4 play
 - **Server-authoritative state:** All game state mutations happen in `server/` using pure rules from `shared/`. Clients only send player inputs (`moveX`, `moveY`, `interact`).
 - **Bots follow the exact human input contract:** Bot logic in `server/src/bots/` and `shared/src/botPolicy.ts` MUST submit standard player inputs through the same room input handler as human clients—never mutate Colyseus room state directly.
 - **Health endpoint:** `GET /health` on the production Express/Colyseus server MUST always return HTTP `200` with JSON `{ "status": "ok", ... }`.
+- **Single source of truth for recipes:** `RECIPES` in `shared/src/recipes.ts` is the sole canonical recipe registry. Never duplicate hardcoded recipe IDs or ingredient maps in `shared/src/botPolicy.ts`, `server/src/WorkshopSimulation.ts`, or elsewhere—always call `getRecipeById`, `findMatchingRecipe`, `canAddIngredientToCauldron`, or `pickNextOrderRecipe` from `@cauldron-crew/shared`.
 
 ## Commands
 
 Run all commands from the repository root:
 
-| Command                            | Purpose                                                                                      |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `npm install`                      | Install all workspace dependencies and configure `.githooks` via `prepare`                   |
-| `npm run dev`                      | Start the Colyseus/Express server (`:2567`) and Vite client (`:5173`) concurrently           |
-| `npm run test`                     | Run all Vitest unit and integration tests once (`shared/`, `server/`, `client/`)             |
-| `npm run test:watch`               | Run Vitest in watch mode during local development                                            |
-| `npm run lint`                     | Run ESLint and Prettier format check across the entire repository                            |
-| `npm run format`                   | Auto-format code with Prettier                                                               |
-| `npm run typecheck`                | Build `@cauldron-crew/shared` declarations and strict-typecheck `shared`, `server`, `client` |
-| `npm run build`                    | Production build of `shared`, `client` (Vite bundle), and `server`                           |
-| `npm run check`                    | **One-command verification gate:** runs `lint` + `typecheck` + `test`                        |
-| `npm run evals`                    | Run all automated agent eval checks under `evals/*/check.mjs`                                |
-| `npm run check:qa-gate -- <issue>` | Check whether GitHub Project #2 shows issue `#<issue>` as `Accepted`                         |
+| Command                            | Purpose                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm install`                      | Install all workspace dependencies and configure `.githooks` via `prepare`                    |
+| `npm run dev`                      | Start the Colyseus/Express server (`:2567`) and Vite client (`:5173`) concurrently            |
+| `npm run test`                     | Run all Vitest unit and integration tests once (`shared/`, `server/`, `client/`)              |
+| `npm run test:watch`               | Run Vitest in watch mode during local development                                             |
+| `npm run lint`                     | Run ESLint and Prettier format check across the entire repository                             |
+| `npm run format`                   | Auto-format code with Prettier                                                                |
+| `npm run typecheck`                | Build `@cauldron-crew/shared` declarations and strict-typecheck `shared`, `server`, `client`  |
+| `npm run build`                    | Production build of `shared`, `client` (Vite bundle), and `server`                            |
+| `npm run check`                    | **One-command verification gate:** runs `lint` + `typecheck` + `test`                         |
+| `npm run test:hooks`               | Run positive and negative smoke tests against local commit-msg and safety-guard scripts       |
+| `node scripts/check-doc-links.mjs` | Verify all relative markdown links in `README.md`, `CLAUDE.md`, `AGENTS.md`, and `HARNESS.md` |
+| `npm run evals`                    | Run all automated agent eval checks under `evals/*/check.mjs`                                 |
+| `npm run check:qa-gate -- <issue>` | Check whether GitHub Project #2 shows issue `#<issue>` as `Accepted`                          |
 
 ## Workflow
 
@@ -92,7 +99,7 @@ Every change follows the ASDM issue-driven workflow tracked on **GitHub Project 
    feat(shared): add potion recipe matching rules
 
    Refs #24
-   Co-Authored-By: Antigravity AI <agent@antigravity.dev>
+   Co-Authored-By: Antigravity AI <noreply@antigravity.invalid>
    ```
    Local `.githooks/commit-msg` and CI `guardrails.yml` reject non-compliant commits.
 5. **Pull requests:** Open one PR per issue targeting `main`, fill out `.github/pull_request_template.md`, include `Closes #<issue-number>` in the description, and verify all CI, security, and guardrail checks pass. Use the `open-pr` skill (`.claude/skills/open-pr/SKILL.md`).
@@ -140,4 +147,5 @@ A task is ready to move to **`QA`** (never `Accepted`) only when ALL of the foll
   - `server/src/*.test.ts` — server endpoint tests (`GET /health`) and Colyseus room/bot integration tests verifying that bots emit standard inputs through the same handler as humans.
   - `client/src/*.test.ts` — pure client helper tests (URL room-code parsing, HUD formatting, interpolation).
 - **Agent evals vs unit tests:** `evals/` is intentionally excluded from `vitest.config.ts`. Evals are benchmark tasks run via `npm run evals` to test the AI harness itself, not product unit tests.
+- **Isolated eval worktree exemption:** When running a benchmark task inside a temporary detached git worktree under `evals/.tmp/<task>` (per `.claude/skills/run-evals/SKILL.md`), do **not** open a GitHub issue, move Project #2 statuses, commit, or push branches—edit only the files needed for the task inside the worktree, verify with the task's `check.mjs`, and remove the worktree afterward.
 - **Never weaken tests:** When a test fails, fix the implementation or update an outdated expectation only if the issue explicitly changes the specification. Never delete, `.skip`, or loosen assertions to make CI pass.

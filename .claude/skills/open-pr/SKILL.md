@@ -25,7 +25,7 @@ Use this workflow when all `"Done when"` criteria for issue `#N` are implemented
      feat(shared): implement cauldron brew timer
 
      Refs #24
-     Co-Authored-By: Antigravity AI <agent@antigravity.dev>
+     Co-Authored-By: Antigravity AI <noreply@antigravity.invalid>
      ```
    - Never use `--no-verify` to bypass `.githooks/commit-msg` or `.githooks/pre-commit`.
 
@@ -63,3 +63,19 @@ Use this workflow when all `"Done when"` criteria for issue `#N` are implemented
 ## Hard Stop — Human Gate
 
 **NEVER** move the issue to `Accepted` (`d215e77e`) or `Done` (`2d0fa787`), and **NEVER** merge the PR. Report the PR URL and verification summary to the human reviewer so they can inspect the work and move `QA` → `Accepted`.
+
+## Troubleshooting & Recovery
+
+- **Formatting or lint failure (`CI / check`):** Run `npm run format`, inspect `eslint` errors, fix them in a new commit referencing `Refs #<N>`, and push again.
+- **PR shows merge conflicts after another PR merges to `main`:**
+  ```bash
+  git fetch origin main
+  git rebase origin/main
+  # Resolve conflicted files, then stage and continue:
+  git add <resolved-files>
+  git rebase --continue
+  npm run check && npm run build
+  git push --force-with-lease
+  ```
+- **Guardrail failure (`pr-hygiene`):** Confirm the branch matches `<type>/<N>-<slug>`, every commit includes `Refs #<N>` on its own line, and the PR body includes `Closes #<N>`.
+- **Security check failure (`dependency-audit`, `secret-scan`, `codeql`):** Inspect logs with `gh run view <run-id> --log-failed`. If a real finding appears, fix the root cause or justify a narrow exception in the PR for human approval (never silence checks). Only re-run (`gh run rerun <run-id> --failed`) for verified transient network errors (e.g., npm registry TLS disconnect).

@@ -13,6 +13,7 @@ Use this workflow for any gameplay mechanic (recipes, stations, pass-through cou
 2. **Server-authoritative enforcement:** `server/src/` applies the pure rules inside the Colyseus simulation tick (`SERVER_TICK_RATE_HZ = 20`) and updates synchronized state.
 3. **Bots use the human input contract:** If a rule introduces a new interactive action or priority (such as holding a Mana Valve during a Surge), update `shared/src/botPolicy.ts` so `server/src/bots/` emits standard `PlayerInput` commands—never mutate room state directly from bot code.
 4. **Client displays state and emits input only:** `client/src/` renders the synced state and forwards player inputs without duplicating authoritative physics or scoring logic.
+5. **Single source of truth for recipes:** Define or modify recipes only in `RECIPES` (`shared/src/recipes.ts`). Bots (`shared/src/botPolicy.ts`) and order spawning (`server/src/WorkshopSimulation.ts` via `pickNextOrderRecipe`) derive from `RECIPES` dynamically—never add a second hardcoded recipe list.
 
 ## Steps
 
@@ -26,3 +27,8 @@ Use this workflow for any gameplay mechanic (recipes, stations, pass-through cou
    npm run check
    npm run build
    ```
+
+## Troubleshooting
+
+- **`server/` or `client/` does not see a newly exported `shared/` symbol:** Rebuild shared declarations first with `npm run build -w shared` (also executed automatically by `npm run typecheck`).
+- **Recipe-subset or cauldron upgrade test fails:** Check `canAddIngredientToCauldron` and `shared/src/workshop.ts` so valid superset ingredients can still be added while the cauldron is brewing a shorter matching recipe.

@@ -76,7 +76,7 @@ function main(argv) {
     console.error("  feat(shared): add potion recipe matching");
     console.error("");
     console.error("  Refs #12");
-    console.error("  Co-Authored-By: Antigravity AI <agent@antigravity.dev>");
+    console.error("  Co-Authored-By: Antigravity AI <noreply@antigravity.invalid>");
     process.exit(1);
   }
 }
