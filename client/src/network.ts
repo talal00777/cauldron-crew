@@ -10,6 +10,13 @@ export interface JoinOptions {
   roomCode?: string;
 }
 
+export function formatJoinError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  if (/not found|404/i.test(raw)) return "Room code not found. Double-check the 6-character code.";
+  if (/locked|full|maxClients/i.test(raw)) return "That workshop room is already full (4/4).";
+  return raw || "Unable to connect to the game server.";
+}
+
 export class WorkshopNetworkClient {
   private readonly client: Client;
   public room: Room | null = null;
@@ -26,18 +33,25 @@ export class WorkshopNetworkClient {
   }
 
   async createRoom(name: string): Promise<Room> {
-    const room = await this.client.create("workshop", { name: name.trim() || "Alchemist" });
-    this.attachRoom(room);
-    return room;
+    try {
+      const room = await this.client.create("workshop", { name: name.trim() || "Alchemist" });
+      this.attachRoom(room);
+      return room;
+    } catch (err) {
+      throw new Error(formatJoinError(err));
+    }
   }
 
   async joinByCode(code: string, name: string): Promise<Room> {
-    const room = await this.client.joinOrCreate("workshop", {
-      roomCode: normalizeRoomCode(code),
-      name: name.trim() || "Alchemist",
-    });
-    this.attachRoom(room);
-    return room;
+    try {
+      const room = await this.client.joinById(normalizeRoomCode(code), {
+        name: name.trim() || "Alchemist",
+      });
+      this.attachRoom(room);
+      return room;
+    } catch (err) {
+      throw new Error(formatJoinError(err));
+    }
   }
 
   async tryReconnect(): Promise<Room | null> {
