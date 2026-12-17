@@ -4,6 +4,7 @@ An online 2–4 player cooperative alchemy workshop browser game built with Type
 
 ## Overview
 
+- **Play online:** https://cauldron-crew.onrender.com/
 - **Architecture:** Server-authoritative simulation (`20 Hz` tick) using pure shared rules in [`shared/`](./shared/), Colyseus + Express in [`server/`](./server/), and a Vite + HTML5 Canvas client in [`client/`](./client/). Clients send only `{ moveX, moveY, interact }`.
 - **AI Harness:** See [`CLAUDE.md`](./CLAUDE.md), [`AGENTS.md`](./AGENTS.md), and [`HARNESS.md`](./HARNESS.md) for instructions, automated guardrails, agent skills, evals, and engineering reports.
 
@@ -82,6 +83,6 @@ This starts the Colyseus/Express server on port `2567` and the Vite frontend on 
 
 The repository includes [`render.yaml`](./render.yaml) for single-service deployment on Render (free Node runtime):
 
-- **Build command:** `npm ci && npm run build`
+- **Build command:** `npm ci --include=dev && npm run build`
 - **Start command:** `npm start -w server` (serves `client/dist`, Colyseus WebSocket/matchmaking routes, and `/health` on `$PORT`)
 - **Health check:** `GET /health` returns HTTP `200` with `{ "status": "ok", "service": "cauldron-crew", "uptimeSeconds": ..., "activeRooms": ... }`
